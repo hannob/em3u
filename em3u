@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: 0BSD
+
+import argparse
+import pathlib
+import subprocess
+
+ap = argparse.ArgumentParser()
+ap.add_argument("files", nargs="+")
+ap.add_argument("-o", "--out")
+args = ap.parse_args()
+
+m3u = "#EXTM3U\n"
+count = 0
+for afile in args.files:
+    count += 1
+
+    seconds = subprocess.check_output(["ffprobe", "-show_entries", "format=duration", "-v", "quiet",
+                                       "-of", "default=noprint_wrappers=1:nokey=1", "-i", afile])
+    seconds = round(float(seconds))
+
+    title = subprocess.check_output(["ffprobe", "-show_entries", "format_tags=title", "-v", "quiet",
+                                     "-of", "default=noprint_wrappers=1:nokey=1", "-i", afile])
+    title = title.decode("utf-8")
+    if title == "":
+        title = f"No title {count}"
+
+    m3u += f"#EXTINF:{seconds},{title}\n"
+    m3u += f"{afile}\n"
+
+if args.out:
+    pathlib.Path(args.out).write_text(m3u)
+else:
+    print(m3u, end="")
